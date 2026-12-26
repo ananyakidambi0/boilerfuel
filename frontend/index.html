@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050608" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BoilerFuel" />
+  <meta name="description" content="Purdue Dining live nutrition, macro, low-sodium & ingredient X-ray app for iOS." />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>BoilerFuel — Purdue Dining iOS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="desktop-stage">
+    <!-- Subtle desktop controls (hidden on mobile/iPhone) -->
+    <aside class="desktop-sidebar" aria-label="iPhone Connect Panel">
+      <div class="sidebar-brand">
+        <div class="brand-orb">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>
+          </svg>
+        </div>
+        <div>
+          <h1>BoilerFuel</h1>
+          <p>Purdue Dining • iOS Nutrition Radar</p>
+        </div>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-label">LIVE GOAL ENGINE</div>
+        <div class="sidebar-pills">
+          <span class="mini-pill mint">High Protein</span>
+          <span class="mini-pill cyan">High Fiber</span>
+          <span class="mini-pill gold">Calorie Deficit</span>
+          <span class="mini-pill coral">Low Sodium</span>
+        </div>
+        <p class="sidebar-copy">
+          Connected live to <code>api.hfs.purdue.edu</code> — pulls every dining court's dishes, nutrition facts, allergens, and full ingredient labels.
+        </p>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-label">INSTALL ON YOUR IPHONE</div>
+        <p class="sidebar-copy">
+          Open this link in <strong>Safari</strong> on your iPhone (same Wi-Fi), then tap <strong>Share → Add to Home Screen</strong>:
+        </p>
+        <div class="lan-url-row">
+          <code id="desktopLanUrl">Detecting Wi-Fi URL…</code>
+          <button class="copy-btn" id="desktopCopyUrlBtn" type="button">Copy</button>
+        </div>
+      </div>
+
+      <button class="stage-toggle-btn" id="toggleFrameBtn" type="button">
+        Switch to Full-Width View
+      </button>
+    </aside>
+
+    <!-- iPhone App Shell -->
+    <div class="iphone-shell" id="iphoneShell">
+      <div class="dynamic-island" aria-hidden="true">
+        <span class="island-cam"></span>
+      </div>
+
+      <div class="app-viewport" id="appViewport">
+        <!-- Ambient top aurora -->
+        <div class="aurora-bg" aria-hidden="true">
+          <div class="aurora-orb orb-1"></div>
+          <div class="aurora-orb orb-2"></div>
+          <div class="aurora-orb orb-3"></div>
+        </div>
+
+        <!-- Sticky Glass Header -->
+        <header class="app-header">
+          <div class="header-top">
+            <div class="header-brand">
+              <span class="brand-dot"></span>
+              <span class="header-title">BoilerFuel</span>
+              <span class="header-badge" id="liveBadge">LIVE</span>
+            </div>
+            <div class="header-actions">
+              <label class="date-chip" for="datePicker" title="Choose Purdue Dining date">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                  <rect x="3" y="4" width="18" height="18" rx="3"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <span id="dateChipLabel">Today</span>
+                <input type="date" id="datePicker" aria-label="Dining date" />
+              </label>
+              <button class="icon-btn" id="refreshBtn" type="button" aria-label="Refresh Purdue menus" title="Refresh menus">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" width="16" height="16">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                  <polyline points="21 3 21 9 15 9"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Fallback Break Notice Banner (shown only if dining courts are closed on requested date) -->
+          <div class="fallback-banner hidden" id="fallbackBanner">
+            <span class="fallback-dot"></span>
+            <span id="fallbackText">Dining courts closed today — previewing active Purdue menu</span>
+          </div>
+
+          <!-- Meal Period Segmented Control (only visible on Discover tab) -->
+          <div class="meal-segment-wrap" id="mealSegmentWrap">
+            <div class="meal-segments" id="mealSegments" role="tablist" aria-label="Meal Period"></div>
+          </div>
+        </header>
+
+        <!-- Main Scrollable Content -->
+        <main class="app-main" id="appMain">
+          <!-- ==================== TAB 1: DISCOVER ==================== -->
+          <section class="tab-view active" id="tab-discover" data-tab="discover">
+            <!-- Hero: Best Dining Hall Right Now -->
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Dining Hall Arena</h2>
+                <p class="section-sub" id="arenaSubtitle">Ranked for Deficit • High Protein • High Fiber • Low Na</p>
+              </div>
+              <button class="text-pill-btn" id="allHallsBtn" type="button">All Halls</button>
+            </div>
+
+            <div class="hall-carousel" id="hallCarousel" aria-label="Purdue Dining Courts Ranking">
+              <!-- Skeletons while loading -->
+              <div class="hall-card skeleton"></div>
+              <div class="hall-card skeleton"></div>
+              <div class="hall-card skeleton"></div>
+            </div>
+
+            <!-- Search & Smart Goal Lenses -->
+            <div class="search-wrap">
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                  <circle cx="11" cy="11" r="7"/>
+                  <line x1="20" y1="20" x2="16.65" y2="16.65"/>
+                </svg>
+                <input
+                  type="search"
+                  id="dishSearch"
+                  placeholder="Search chicken, salmon, beans, oats, station…"
+                  autocomplete="off"
+                />
+                <button class="clear-search hidden" id="clearSearchBtn" type="button" aria-label="Clear search">✕</button>
+              </div>
+            </div>
+
+            <div class="lens-strip" id="lensStrip" role="group" aria-label="Health Goal Lenses">
+              <button class="lens-chip active" data-lens="all" type="button">✦ Best Overall</button>
+              <button class="lens-chip" data-lens="protein" type="button">⚡ High Protein</button>
+              <button class="lens-chip" data-lens="fiber" type="button">🌿 High Fiber</button>
+              <button class="lens-chip" data-lens="low-sodium" type="button">💧 Low Sodium</button>
+              <button class="lens-chip" data-lens="deficit" type="button">🔥 Under 250 kcal</button>
+              <button class="lens-chip" data-lens="clean" type="button">🧬 Clean Label</button>
+            </div>
+
+            <!-- Dish Feed Header -->
+            <div class="feed-meta-row">
+              <span class="feed-count" id="feedCount">Loading Purdue menus…</span>
+              <select class="sort-select" id="sortSelect" aria-label="Sort dishes by">
+                <option value="score">Sort: Fuel Score</option>
+                <option value="protein">Sort: Most Protein</option>
+                <option value="protein-ratio">Sort: Protein / kcal</option>
+                <option value="fiber">Sort: Most Fiber</option>
+                <option value="sodium">Sort: Lowest Sodium</option>
+                <option value="calories">Sort: Lowest Calories</option>
+              </select>
+            </div>
+
+            <!-- Ranked Dish Feed -->
+            <div class="dish-feed" id="dishFeed">
+              <div class="dish-card skeleton"></div>
+              <div class="dish-card skeleton"></div>
+              <div class="dish-card skeleton"></div>
+              <div class="dish-card skeleton"></div>
+            </div>
+          </section>
+
+          <!-- ==================== TAB 2: MY PLATE ==================== -->
+          <section class="tab-view" id="tab-plate" data-tab="plate">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Daily Deficit Plate</h2>
+                <p class="section-sub">Track calories, protein, fiber &amp; sodium cap</p>
+              </div>
+              <button class="text-pill-btn danger" id="clearPlateBtn" type="button">Clear</button>
+            </div>
+
+            <!-- 4-Ring Telemetry Dashboard -->
+            <div class="telemetry-grid" id="telemetryGrid">
+              <!-- Rendered dynamically -->
+            </div>
+
+            <!-- Magic Auto-Plate Optimizer -->
+            <div class="magic-card">
+              <div class="magic-card-head">
+                <div>
+                  <div class="magic-eyebrow">SMART DEFICIT OPTIMIZER</div>
+                  <h3>Auto-Build Ideal Meal</h3>
+                  <p>Picks a synergistic ~580 kcal combo with high protein, high fiber &amp; low sodium from <strong id="magicHallLabel">Best Hall</strong>.</p>
+                </div>
+              </div>
+              <button class="magic-btn" id="autoBuildPlateBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="16" height="16">
+                  <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+                </svg>
+                Generate Optimal Plate
+              </button>
+            </div>
+
+            <!-- Plate Items -->
+            <div class="section-head compact">
+              <h3 class="section-subtitle">On Your Plate</h3>
+              <span class="feed-count" id="plateCountLabel">0 items</span>
+            </div>
+            <div class="plate-list" id="plateList">
+              <!-- Rendered dynamically -->
+            </div>
+          </section>
+
+          <!-- ==================== TAB 3: GOALS & TUNER ==================== -->
+          <section class="tab-view" id="tab-goals" data-tab="goals">
+            <div class="section-head">
+              <div>
+                <h2 class="section-title">Goal Engine Tuner</h2>
+                <p class="section-sub">Re-rank every Purdue dish live in real time</p>
+              </div>
+              <button class="text-pill-btn" id="resetGoalsBtn" type="button">Reset</button>
+            </div>
+
+            <!-- Daily Targets -->
+            <div class="glass-panel">
+              <div class="panel-title">DAILY NUTRITION TARGETS</div>
+              <div class="target-inputs-grid">
+                <label class="target-field">
+                  <span>Calorie Budget</span>
+                  <div class="input-unit">
+                    <input type="number" id="targetCalories" min="1000" max="4000" step="50" />
+                    <em>kcal</em>
+                  </div>
+                </label>
+                <label class="target-field">
+                  <span>Protein Goal</span>
+                  <div class="input-unit">
+                    <input type="number" id="targetProtein" min="40" max="300" step="5" />
+                    <em>g</em>
+                  </div>
+                </label>
+                <label class="target-field">
+                  <span>Fiber Goal</span>
+                  <div class="input-unit">
+                    <input type="number" id="targetFiber" min="10" max="80" step="2" />
+                    <em>g</em>
+                  </div>
+                </label>
+                <label class="target-field">
+                  <span>Sodium Cap</span>
+                  <div class="input-unit">
+                    <input type="number" id="targetSodium" min="800" max="3500" step="100" />
+                    <em>mg</em>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Scoring Weights Sliders -->
+            <div class="glass-panel">
+              <div class="panel-title">SCORING PRIORITY WEIGHTS</div>
+              <div class="slider-group">
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <span>⚡ High Protein</span>
+                    <strong id="valProtein" class="mint-text">32%</strong>
+                  </div>
+                  <input type="range" id="weightProtein" min="0" max="60" value="32" class="ios-slider mint" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <span>💧 Low Sodium Strictness</span>
+                    <strong id="valSodium" class="coral-text">24%</strong>
+                  </div>
+                  <input type="range" id="weightSodium" min="0" max="60" value="24" class="ios-slider coral" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <span>🌿 High Fiber</span>
+                    <strong id="valFiber" class="cyan-text">22%</strong>
+                  </div>
+                  <input type="range" id="weightFiber" min="0" max="60" value="22" class="ios-slider cyan" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <span>🔥 Calorie Deficit Efficiency</span>
+                    <strong id="valDeficit" class="gold-text">14%</strong>
+                  </div>
+                  <input type="range" id="weightDeficit" min="0" max="60" value="14" class="ios-slider gold" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-meta">
+                    <span>🧬 Clean Ingredients</span>
+                    <strong id="valIngredients" class="violet-text">8%</strong>
+                  </div>
+                  <input type="range" id="weightIngredients" min="0" max="40" value="8" class="ios-slider violet" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Dietary & Allergen Filters -->
+            <div class="glass-panel">
+              <div class="panel-title">DIETARY &amp; ALLERGEN EXCLUSIONS</div>
+              <div class="chip-grid" id="dietaryFilters">
+                <button class="filter-toggle" data-diet="Vegetarian" type="button">Vegetarian Only</button>
+                <button class="filter-toggle" data-diet="Vegan" type="button">Vegan Only</button>
+              </div>
+              <div class="panel-sub-label">Hide dishes containing:</div>
+              <div class="chip-grid" id="allergenFilters">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Install on iPhone Card -->
+            <div class="glass-panel iphone-guide-card">
+              <div class="panel-title">INSTALL AS AN IPHONE APP</div>
+              <p class="guide-desc">Open this URL in <strong>Safari</strong> on your iPhone while on the same Wi-Fi, then tap <strong>Share → Add to Home Screen</strong>.</p>
+              <div class="lan-url-row">
+                <code id="mobileLanUrl">Loading…</code>
+                <button class="copy-btn" id="mobileCopyUrlBtn" type="button">Copy</button>
+              </div>
+              <ol class="guide-steps">
+                <li>Open Safari on iPhone &amp; go to the URL above</li>
+                <li>Tap the <strong>Share</strong> icon at the bottom of Safari</li>
+                <li>Tap <strong>Add to Home Screen</strong> for full-screen iOS mode</li>
+              </ol>
+            </div>
+          </section>
+        </main>
+
+        <!-- Floating Frosted Glass iOS Bottom Tab Bar -->
+        <nav class="ios-tab-bar" aria-label="App Navigation">
+          <button class="tab-btn active" data-target="discover" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="21" height="21">
+              <circle cx="12" cy="12" r="9"/>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+            </svg>
+            <span>Discover</span>
+          </button>
+          <button class="tab-btn" data-target="plate" type="button">
+            <div class="tab-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="21" height="21">
+                <circle cx="12" cy="12" r="9"/>
+                <circle cx="12" cy="12" r="5"/>
+              </svg>
+              <span class="tab-badge hidden" id="plateTabBadge">0</span>
+            </div>
+            <span>My Plate</span>
+          </button>
+          <button class="tab-btn" data-target="goals" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="21" height="21">
+              <line x1="4" y1="21" x2="4" y2="14"/>
+              <line x1="4" y1="10" x2="4" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12" y2="3"/>
+              <line x1="20" y1="21" x2="20" y2="16"/>
+              <line x1="20" y1="12" x2="20" y2="3"/>
+              <line x1="1" y1="14" x2="7" y2="14"/>
+              <line x1="9" y1="8" x2="15" y2="8"/>
+              <line x1="17" y1="16" x2="23" y2="16"/>
+            </svg>
+            <span>Goals</span>
+          </button>
+        </nav>
+
+        <!-- Dish X-Ray iOS Bottom Sheet -->
+        <div class="sheet-backdrop hidden" id="sheetBackdrop">
+          <div class="bottom-sheet" id="dishSheet" role="dialog" aria-modal="true" aria-labelledby="sheetDishTitle">
+            <div class="sheet-handle-bar" id="sheetHandle"><span></span></div>
+            <div class="sheet-scroll" id="sheetContent">
+              <!-- Populated dynamically when a dish is tapped -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle iOS Floating Toast -->
+        <div class="ios-toast hidden" id="iosToast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
